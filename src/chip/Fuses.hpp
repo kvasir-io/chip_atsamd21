@@ -8,8 +8,8 @@
 #include "uc_log/uc_log.hpp"
 
 #include <array>
+#include <bit>
 #include <cstdint>
-#include <cstring>
 #include <type_traits>
 #include <utility>
 
@@ -138,12 +138,7 @@ namespace Kvasir { namespace Fuses {
             Kvasir::Memory::loadWords(fuseBitAddr, bits.data(), bits.size());
             return bits;
         };
-        std::array<std::byte, 8> const oldFuseBits = [&readRow]() {
-            std::array<std::uint32_t, 2> const bits = readRow();
-            std::array<std::byte, 8>           buff{};
-            std::memcpy(buff.data(), bits.data(), buff.size());
-            return buff;
-        }();
+        auto const oldFuseBits = std::bit_cast<std::array<std::byte, 8>>(readRow());
 
         if(FuseBits::isValid(oldFuseBits) && soll == FuseBits{oldFuseBits}) {
             UC_LOG_D("fuse bits already up to date");
@@ -156,8 +151,7 @@ namespace Kvasir { namespace Fuses {
 
         std::array<std::byte, 8> newFuseBits = oldFuseBits;
         soll.combineInto(newFuseBits);
-        std::array<std::uint32_t, 2> bits{};
-        std::memcpy(bits.data(), newFuseBits.data(), newFuseBits.size());
+        auto const bits = std::bit_cast<std::array<std::uint32_t, 2>>(newFuseBits);
 
         ::Kvasir::Nvm::CacheOff const cacheOff{};
         auto const                    cmd
