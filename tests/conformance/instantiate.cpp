@@ -22,6 +22,7 @@
 #include "chip/atsam_common/Sercom_I2CQueued.hpp"
 #include "chip/atsam_common/Sercom_SPIQueued.hpp"
 #include "chip/atsam_common/Sercom_Usart.hpp"
+#include "chip/atsam_common/TccTone.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -31,6 +32,27 @@ inline constexpr auto crystalSpeed = 8'000'000;
 
 template<int Pin>
 using PA = decltype(makePinLocation(Kvasir::Io::portA, Kvasir::Io::Pin<Pin>{}));
+
+// the tone: four channels on eight outputs (TCC0 WO[7], CC3, pin function F) and the 16-bit TCC2, whose prescaler
+// differs (WO[1], CC1, function E)
+struct ToneTcc0Config {
+    static constexpr unsigned instance    = 0;
+    static constexpr unsigned output      = 7;
+    static constexpr auto     pinLocation = PA<21>{};
+    static constexpr auto     clockSpeed  = 48 * mp_units::si::mega<mp_units::si::hertz>;
+};
+
+struct ToneTcc2Config {
+    static constexpr unsigned instance    = 2;
+    static constexpr unsigned output      = 1;
+    static constexpr auto     pinLocation = PA<17>{};
+    static constexpr auto     clockSpeed  = 48 * mp_units::si::mega<mp_units::si::hertz>;
+};
+
+static_assert(Kvasir::Tcc::Tone<ToneTcc0Config>::channel == 3
+              && Kvasir::Tcc::Tone<ToneTcc0Config>::prescaler.divisor == 1
+              && Kvasir::Tcc::Tone<ToneTcc2Config>::channel == 1
+              && Kvasir::Tcc::Tone<ToneTcc2Config>::prescaler.divisor == 4);
 
 struct DmacConfig {
     static constexpr auto numberOfChannels = 2;
@@ -207,6 +229,8 @@ template struct Kvasir::Sercom::Usart::UartBehavior<Conformance::UartConfig,
                                                     Kvasir::DMAC::DMAChannel::ch1,
                                                     Kvasir::DMAC::DMAPriority::p0,
                                                     8>;
+template struct Kvasir::Tcc::Tone<Conformance::ToneTcc0Config>;
+template struct Kvasir::Tcc::Tone<Conformance::ToneTcc2Config>;
 template struct Kvasir::Watchdog<Conformance::WatchdogConfig>;
 template struct Kvasir::Watchdog<Conformance::UngatedWatchdogConfig>;
 // the clock tree's crystal kind with the DFLL48M fallback (chip/ClockTree.hpp): coreClockInit's writes, both branches
